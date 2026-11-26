@@ -1,7 +1,8 @@
 {
-    "name": "php-doctor/php-doctor",
+    "name": "obx104/php-doctor",
     "description": "一条命令体检 PHP 运行环境：版本、扩展、关键配置、工具链，输出可读报告或 JSON",
     "type": "library",
+    "homepage": "https://github.com/obx104/php-doctor",
     "keywords": ["php", "environment", "diagnostics", "cli", "health-check"],
     "license": "MIT",
     "require": {

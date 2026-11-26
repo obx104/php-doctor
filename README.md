@@ -11,7 +11,7 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/<your-name>/php-doctor.git
+git clone https://github.com/obx104/php-doctor.git
 cd php-doctor
 
 php bin/php-doctor
@@ -20,7 +20,7 @@ php bin/php-doctor
 也可以全局安装：
 
 ```bash
-composer global require php-doctor/php-doctor
+composer global require obx104/php-doctor
 php-doctor
 ```
 
