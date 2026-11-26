@@ -1,0 +1,143 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use PhpDoctor\Checker;
+use PhpDoctor\Report\JsonRenderer;
+use PhpDoctor\Report\TextRenderer;
+
+/*
+ * php-doctor 入口。
+ * 未执行 composer install 时也能直接运行：优先用 vendor/autoload.php，
+ * 否则退回到内置的 PSR-4 自动加载。
+ */
+
+const PHP_DOCTOR_VERSION = '1.0.0';
+
+$root = dirname(__DIR__);
+
+if (is_file($root . '/vendor/autoload.php')) {
+    require $root . '/vendor/autoload.php';
+} else {
+    spl_autoload_register(static function (string $class) use ($root): void {
+        $prefix = 'PhpDoctor\\';
+        if (!str_starts_with($class, $prefix)) {
+            return;
+        }
+        $relative = str_replace('\\', '/', substr($class, strlen($prefix)));
+        $file = $root . '/src/' . $relative . '.php';
+        if (is_file($file)) {
+            require $file;
+        }
+    });
+}
+
+$args = array_slice($argv, 1);
+$options = parseOptions($args);
+
+if ($options['help']) {
+    echo usage();
+    exit(0);
+}
+
+if ($options['version']) {
+    echo 'php-doctor ' . PHP_DOCTOR_VERSION . PHP_EOL;
+    exit(0);
+}
+
+foreach ($options['unknown'] as $unknown) {
+    fwrite(STDERR, '未知参数：' . $unknown . PHP_EOL);
+    fwrite(STDERR, '运行 php-doctor --help 查看用法' . PHP_EOL);
+    exit(2);
+}
+
+$groups = (new Checker())->run();
+$stats = Checker::summarize($groups);
+
+if ($options['json']) {
+    echo (new JsonRenderer())->render($groups, PHP_DOCTOR_VERSION);
+} else {
+    $style = $options['noColor'] ? new \PhpDoctor\Report\Style(false) : new \PhpDoctor\Report\Style();
+    echo (new TextRenderer($style))->render($groups, PHP_DOCTOR_VERSION);
+}
+
+if ($stats['fail'] > 0) {
+    exit(1);
+}
+
+if ($options['strict'] && $stats['warn'] > 0) {
+    exit(1);
+}
+
+exit(0);
+
+/**
+ * @return array{json: bool, noColor: bool, strict: bool, help: bool, version: bool, unknown: string[]}
+ */
+function parseOptions(array $args): array
+{
+    $options = [
+        'json' => false,
+        'noColor' => false,
+        'strict' => false,
+        'help' => false,
+        'version' => false,
+        'unknown' => [],
+    ];
+
+    foreach ($args as $arg) {
+        switch ($arg) {
+            case '--json':
+                $options['json'] = true;
+                break;
+            case '--no-color':
+                $options['noColor'] = true;
+                break;
+            case '--strict':
+            case '-s':
+                $options['strict'] = true;
+                break;
+            case '--help':
+            case '-h':
+                $options['help'] = true;
+                break;
+            case '--version':
+            case '-V':
+                $options['version'] = true;
+                break;
+            default:
+                $options['unknown'][] = $arg;
+        }
+    }
+
+    return $options;
+}
+
+function usage(): string
+{
+    return <<<TXT
+php-doctor — 一条命令看清 PHP 环境是否健康
+
+用法
+  php-doctor [选项]
+
+选项
+  --json          以 JSON 输出，便于脚本解析
+  --no-color      关闭颜色（管道/日志场景）
+  --strict, -s    出现警告也返回非零退出码
+  --version, -V   显示版本
+  --help, -h      显示帮助
+
+退出码
+  0  没有失败项
+  1  存在失败项（--strict 下含警告）
+  2  参数错误
+
+示例
+  php bin/php-doctor
+  php bin/php-doctor --json > report.json
+  php bin/php-doctor --strict
+
+TXT . PHP_EOL;
+}

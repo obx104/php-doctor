@@ -1,0 +1,22 @@
+{
+    "name": "php-doctor/php-doctor",
+    "description": "一条命令体检 PHP 运行环境：版本、扩展、关键配置、工具链，输出可读报告或 JSON",
+    "type": "library",
+    "keywords": ["php", "environment", "diagnostics", "cli", "health-check"],
+    "license": "MIT",
+    "require": {
+        "php": ">=8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "PhpDoctor\\": "src/"
+        }
+    },
+    "bin": ["bin/php-doctor"],
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
